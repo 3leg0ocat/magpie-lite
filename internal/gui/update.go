@@ -245,13 +245,19 @@ func (u *updater) start() {
 	gateway.SetForceRestarter(u.restartBesideNow)
 	gateway.SetUpdater(u.updateAsked) // a magpie using this one updated
 	gateway.SetPusher(u)              // ... or pushes an update to it
-	// and this one's remotes (reaching.go)
-	keepReaching(func(ctx context.Context) { provider.KeepRemotesUpdated(ctx, Version) })
+	// and this one's remotes (reaching.go), but in a build that never
+	// updates itself (magpie-lite)
+	if !update.Off() {
+		keepReaching(func(ctx context.Context) { provider.KeepRemotesUpdated(ctx, Version) })
+	}
 	go u.followReplaced(backendCtx) // the app's or magpie web's update (visamzh on X)
 	if u.bundle != "" {
 		go update.ForgetOldStaging(u.bundle) // #3965
 		// the app the last update replaced, once nothing runs from it
 		go update.KeepRetiredClear(backendCtx, u.bundle)
+	}
+	if update.Off() {
+		return // the feed is never asked
 	}
 	go func() {
 		time.Sleep(5 * time.Second) // let the app settle first
@@ -1167,6 +1173,20 @@ func updateRoutes(mux *http.ServeMux, w Windows) {
 		noteUse(b.Open, time.Now())
 		rw.WriteHeader(http.StatusNoContent)
 	})
+	if update.Off() {
+		// the version row says only the version; nothing is checked,
+		// downloaded or put in
+		off := func(rw http.ResponseWriter, _ *http.Request) {
+			writeJSON(rw, updateJSON{State: "off", Current: Version})
+		}
+		mux.HandleFunc("GET /api/update", off)
+		mux.HandleFunc("POST /api/update/check", off)
+		mux.HandleFunc("POST /api/update/install", off)
+		mux.HandleFunc("GET /api/update/notes", func(rw http.ResponseWriter, _ *http.Request) {
+			writeJSON(rw, map[string]any{"releases": []update.Note{}})
+		})
+		return
+	}
 	mux.HandleFunc("GET /api/update", func(rw http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("fresh") == "1" { // the Version row
 			updates.refreshLatest(settings.Load())

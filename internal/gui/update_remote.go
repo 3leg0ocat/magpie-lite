@@ -21,6 +21,8 @@ import (
 // write, a build from source).
 func (u *updater) updateAsked(want string) provider.RemoteUpdate {
 	switch {
+	case update.Off():
+		return provider.RemoteUpdate{State: "off"}
 	case !update.Released(Version):
 		return provider.RemoteUpdate{State: "unsupported", Why: "source"}
 	case !update.Newer(want, Version):
@@ -57,6 +59,9 @@ func (u *updater) updateAsked(want string) provider.RemoteUpdate {
 // updateAsked says it. A push is the owner's own ask, so Settings'
 // automatic updates turned off here don't hold it back.
 func (u *updater) PushAsset() (string, provider.RemoteUpdate) {
+	if update.Off() { // a pushed release is upstream's, not this build's
+		return "", provider.RemoteUpdate{State: "off"}
+	}
 	if !update.Released(Version) {
 		return "", provider.RemoteUpdate{State: "unsupported", Why: "source"}
 	}

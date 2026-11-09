@@ -76,6 +76,8 @@ func serveWhere(follow *serveFollow) (app, exe string, out provider.RemoteUpdate
 func serveUpdateAsked(follow *serveFollow) func(want string) provider.RemoteUpdate {
 	return func(want string) provider.RemoteUpdate {
 		switch {
+		case update.Off():
+			return provider.RemoteUpdate{State: "off"}
 		case !update.Released(version):
 			return provider.RemoteUpdate{State: "unsupported", Why: "source"}
 		case !update.Newer(want, version):
@@ -129,6 +131,9 @@ func serveUpdateAsked(follow *serveFollow) func(want string) provider.RemoteUpda
 type servePusher struct{ follow *serveFollow }
 
 func (s servePusher) PushAsset() (string, provider.RemoteUpdate) {
+	if update.Off() { // a pushed release is upstream's, not this build's
+		return "", provider.RemoteUpdate{State: "off"}
+	}
 	if !update.Released(version) {
 		return "", provider.RemoteUpdate{State: "unsupported", Why: "source"}
 	}
