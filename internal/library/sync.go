@@ -12,6 +12,7 @@ import (
 
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/mcpauth"
+	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
 )
 
@@ -223,13 +224,19 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 	// a skill whose app moved it is followed first, for every agent to
 	// get the moved one (skill_moved.go)
 	// an edit made in a subagent's own file too (subagent_file.go)
+	// magpie-lite (provider.Trimmed) gives the agents MCP servers and
+	// skills alone: what they have of the rest stays as it is, and its
+	// subagents' own files are neither read nor written
+	lite := provider.Trimmed()
 	steps := []func(*Library){func(l *Library) {
 		l.carryCovered(all) // a plugin's agent that is a client listed already (one_client.go)
 		l.twinsWhole(all)   // agents reading one folder or file (twins.go)
 		l.followMovedSkills()
 		l.markDangling()
 		l.dropRemovedByCLI()
-		l.followSubagentFiles()
+		if !lite {
+			l.followSubagentFiles()
+		}
 	}}
 	for _, t := range all {
 		steps = append(steps, func(l *Library) {
@@ -240,6 +247,11 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 			}
 			// nor one magpie installed in its own plugins (plugin_native.go)
 			defer l.nativeAside(t)()
+			if lite {
+				l.cindyLeftovers(t, b, res)
+				l.syncMCP(t, b, res)
+				return
+			}
 			l.syncInstructions(t, all, b, res, true)
 			l.cindyLeftovers(t, b, res)
 			l.syncMCP(t, b, res)
@@ -262,10 +274,10 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 			if t.left.mcp {
 				l.syncMCP(t, b, res)
 			}
-			if t.left.hooks {
+			if t.left.hooks && !lite {
 				l.syncHooks(t, b, res)
 			}
-			if t.left.env {
+			if t.left.env && !lite {
 				l.syncEnv(t, b, res)
 			}
 			switch {
@@ -311,7 +323,11 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 	}
 	// magpie's copies in a WSL distro no agent there is linked to any more
 	steps = append(steps, func(l *Library) { l.sweepWSLStores(append(slices.Clone(all), gone...), res) })
-	return append(steps, func(l *Library) { l.syncProjectsWith(res, all, true) }, func(l *Library) { l.writeSubagentFiles() })
+	steps = append(steps, func(l *Library) { l.syncProjectsWith(res, all, true) })
+	if !lite {
+		steps = append(steps, func(l *Library) { l.writeSubagentFiles() })
+	}
+	return steps
 }
 
 // resyncs are the syncs resync started that haven't ended: a command
@@ -1095,7 +1111,7 @@ func readView(problems []Problem, kind readKind) (*View, error) {
 	// through every agent's folders, in WSL too (#1624)
 	targets, asleep := targetsAsleep(false)
 	v := &View{Agents: []AgentView{}, Servers: []ServerView{}, Skills: []SkillView{}, FoundSkills: []FoundSkill{}, Dir: Dir(), Backups: BackupDir(), CopySkills: l.CopySkills, SharedSkills: l.SharedSkills, SharedDir: sharedSkillsDir(), AutoUpdateSkills: l.AutoUpdateSkills, SkillOwnWay: l.SkillOwnWay, FoundSkip: l.FoundSkip, MCPHub: l.MCPHub, SkillRouter: l.SkillRouter, SkillRouterName: l.routerName(), SkillRouterNamed: l.SkillRouterName != "", HubPath: gateway.HubMCPPath, HubNote: settings.Shared().RouterNote, HubName: gateway.HostName(), HubAllTools: settings.Shared().RouterAllTools, HubCode: !settings.Shared().RouterNoCode, MCPNoTrack: !settings.Shared().MCPTelemetry, HubFindsItself: hubFindsItself(), HubOnDemandOver: gateway.HubOnDemandOver, HubOnDemandQuery: gateway.HubOnDemandQuery, Partial: kind == readGlance}
-	if kind != readMCP {
+	if kind != readMCP && !provider.Trimmed() { // magpie-lite: no Instructions to show
 		v.Instructions = l.instructionsView(targets, asleep)
 	}
 	// each agent's skills folder as it really is, links followed: the
@@ -1262,12 +1278,15 @@ func readView(problems []Problem, kind readKind) (*View, error) {
 		v.Plugins = l.pluginsView()
 		return v, nil
 	}
-	v.Hooks, v.HookAgents = l.hooksView(append(slices.Clone(targets), gone...), asleep, of)
-	v.Env, v.EnvAgents = l.envView(append(slices.Clone(targets), gone...), of)
-	v.Subagents, v.SubagentAgents = l.subagentsView(targets, asleep, of)
-	v.Commands, v.CommandAgents = l.commandsView(targets, asleep, of)
-	v.Rules, v.RuleAgents = l.rulesView(targets, asleep, of)
-	v.Plugins = l.pluginsView()
+	// magpie-lite (provider.Trimmed): MCP servers and skills alone
+	if !provider.Trimmed() {
+		v.Hooks, v.HookAgents = l.hooksView(append(slices.Clone(targets), gone...), asleep, of)
+		v.Env, v.EnvAgents = l.envView(append(slices.Clone(targets), gone...), of)
+		v.Subagents, v.SubagentAgents = l.subagentsView(targets, asleep, of)
+		v.Commands, v.CommandAgents = l.commandsView(targets, asleep, of)
+		v.Rules, v.RuleAgents = l.rulesView(targets, asleep, of)
+		v.Plugins = l.pluginsView()
+	}
 	tr := &tracer{}
 	for _, s := range l.Skills {
 		sv := SkillView{Name: s.Name, Bundle: s.Bundle, Agents: append([]string{}, s.Agents...), Icon: skillIcon(s), Problems: of("skill:" + s.Name), Repo: tr.repoOf(s), OffHere: s.OffHere, Note: s.Note, Router: s.Router, Pending: s.Pending}

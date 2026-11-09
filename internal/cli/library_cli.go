@@ -15,6 +15,7 @@ import (
 
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/memory"
+	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/skillscan"
 	"github.com/yetone/magpie/internal/termsafe"
 )
@@ -104,6 +105,9 @@ func libraryCmd(args []string) error {
 		unused   string // a server just added that no agent is given
 		assigned bool
 	)
+	if provider.Trimmed() && (args[1] == "instructions" || args[1] == "rtk") {
+		return fmt.Errorf("magpie-lite's library has MCP servers and skills alone: no %s", args[1])
+	}
 	switch sub, rest := args[1], args[2:]; sub {
 	case "sync":
 		res, err = library.Sync()
@@ -629,21 +633,24 @@ func libraryStatus() error {
 	}
 	skillsOf := func(a library.AgentView) string { return a.Skills }
 	mcpOf := func(a library.AgentView) string { return a.MCP }
-	fmt.Println(bold.Render("Instructions"))
-	var to []string
-	for _, a := range v.Instructions.Agents {
-		if a.On {
-			to = append(to, a.Agent)
+	// magpie-lite (provider.Trimmed) reads no instructions
+	if v.Instructions != nil {
+		fmt.Println(bold.Render("Instructions"))
+		var to []string
+		for _, a := range v.Instructions.Agents {
+			if a.On {
+				to = append(to, a.Agent)
+			}
 		}
-	}
-	if strings.TrimSpace(v.Instructions.Shared) == "" {
-		fmt.Println(" ", muted.Render("none yet · magpie library instructions set <file>"))
-	} else {
-		fmt.Printf("  %d lines → %s\n", strings.Count(strings.TrimRight(v.Instructions.Shared, "\n"), "\n")+1, on(to))
-	}
-	for _, a := range v.Instructions.Agents {
-		if a.Edited {
-			fmt.Println(" ", amber.Render("!"), a.Agent, muted.Render("magpie's part was edited in "+a.Path))
+		if strings.TrimSpace(v.Instructions.Shared) == "" {
+			fmt.Println(" ", muted.Render("none yet · magpie library instructions set <file>"))
+		} else {
+			fmt.Printf("  %d lines → %s\n", strings.Count(strings.TrimRight(v.Instructions.Shared, "\n"), "\n")+1, on(to))
+		}
+		for _, a := range v.Instructions.Agents {
+			if a.Edited {
+				fmt.Println(" ", amber.Render("!"), a.Agent, muted.Render("magpie's part was edited in "+a.Path))
+			}
 		}
 	}
 	fmt.Println(bold.Render("MCP servers"))

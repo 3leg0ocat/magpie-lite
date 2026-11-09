@@ -171,6 +171,9 @@ func setQuietToday(on bool) error {
 // the notes range of that upgrade beside it. A start of the same release
 // again takes the saved range back for Settings, with no popup.
 func (n *whatsNew) start() {
+	if update.Off() {
+		return // magpie-lite shows no notes
+	}
 	dir := settings.Dir()
 	b, _ := os.ReadFile(filepath.Join(dir, lastRunFile))
 	last := strings.TrimSpace(string(b))
