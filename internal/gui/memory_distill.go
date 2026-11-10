@@ -510,6 +510,11 @@ var memoryKept <-chan struct{}
 // another magpie has it. The channel is closed once both have returned,
 // after ctx ends.
 func keepMemory(ctx context.Context, gw func() *gateway.Server) <-chan struct{} {
+	if provider.Trimmed() { // magpie-lite keeps no memory
+		done := make(chan struct{})
+		close(done)
+		return done
+	}
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() {

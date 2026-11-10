@@ -275,23 +275,29 @@ func revealable(v *library.View) []string {
 }
 
 // liteGone answers Not Found for what magpie-lite's library doesn't run
-// (provider.Trimmed): instructions, hooks, subagents and RTK.
+// (provider.Trimmed): all but its MCP servers and skills (liteKept), so
+// instructions, hooks, subagents, RTK, Pi packages, billion-context and
+// what upstream adds next.
 func liteGone(rw http.ResponseWriter, r *http.Request, what string) bool {
-	if provider.Trimmed() && (what == "instructions" || what == "hooks" || what == "subagents" || what == "rtk") {
+	if provider.Trimmed() && !slices.Contains(liteKept, what) {
 		http.NotFound(rw, r)
 		return true
 	}
 	return false
 }
 
+var liteKept = []string{"servers", "skills", "market", "projects", "all"}
+
 func libraryRoutes(mux *http.ServeMux, w Windows) {
 	libShareRoutes(mux)
 	libraryUnusedRoutes(mux)
 	browserRoutes(mux, w)
-	memoryRoutes(mux)
-	memoryDistillRoutes(mux)
-	memoryClaudeMemRoutes(mux)
-	memorySemanticRoutes(mux)
+	if !provider.Trimmed() { // magpie-lite keeps no memory
+		memoryRoutes(mux)
+		memoryDistillRoutes(mux)
+		memoryClaudeMemRoutes(mux)
+		memorySemanticRoutes(mux)
+	}
 	mux.HandleFunc("GET /api/library", func(rw http.ResponseWriter, r *http.Request) {
 		v, err := libraryRead(nil, r.URL.Query().Get("glance") == "1")
 		if err != nil {
@@ -633,6 +639,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// the Claude Code plugins at an address: a folder, a repository, a
 	// marketplace.json (plugin.go); nothing is written
 	mux.HandleFunc("POST /api/library/plugins/probe", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "plugins") {
+			return
+		}
 		var in struct{ Source string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -648,6 +657,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// the subagents at an address: a repository, a folder in one, a file,
 	// a folder here (subagent_import.go); nothing is written
 	mux.HandleFunc("POST /api/library/subagents/probe", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "subagents") {
+			return
+		}
 		var in struct{ Source string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -663,6 +675,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// the slash commands the agents here have of their own
 	// (command_import.go); nothing is written
 	mux.HandleFunc("POST /api/library/commands/probe", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "commands") {
+			return
+		}
 		p, err := library.ProbeCommands()
 		if err != nil {
 			fail(rw, err)
@@ -724,6 +739,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// each WSL distro's): switched on or off as Pi itself does it, and
 	// copied from one Pi to another
 	mux.HandleFunc("GET /api/library/pi", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "pi") {
+			return
+		}
 		writeJSON(rw, library.ReadPiExtensions())
 	})
 	// What the agents' own plugins (Codex's marketplaces) and packages (Pi's)
@@ -743,6 +761,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/pi", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "pi") {
+			return
+		}
 		var in struct {
 			Pi, Ext, Pkg string
 			On           bool
@@ -768,6 +789,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/pi/copy", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "pi") {
+			return
+		}
 		var in struct{ From, To, Ext, Pkg string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -783,6 +807,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// a package from Pi's market installed into a Pi, or one of a Pi's
 	// packages removed, by Pi's own install and remove
 	mux.HandleFunc("POST /api/library/pi/install", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "pi") {
+			return
+		}
 		var in struct{ Pi, Source string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -796,6 +823,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/pi/remove", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "pi") {
+			return
+		}
 		var in struct{ Pi, Source string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -996,6 +1026,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// billion-context: which agents have its plugin, switching one on or
 	// off, and installing bili when the page is asked to
 	mux.HandleFunc("GET /api/library/bili", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "bili") {
+			return
+		}
 		v := library.ReadBili()
 		// npm's latest, when the registry answers in time: the page is
 		// drawn without it otherwise, and has it next time (it is kept
@@ -1019,6 +1052,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/bili", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "bili") {
+			return
+		}
 		var in struct {
 			Agent string
 			On    bool
@@ -1038,6 +1074,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// magpie can give its summaries; a change is written and every
 	// running billion-context asked to reload it
 	mux.HandleFunc("GET /api/library/bili/settings", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "bili") {
+			return
+		}
 		v, err := library.ReadBiliSettings()
 		if err != nil {
 			fail(rw, err)
@@ -1046,6 +1085,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, biliSettingsView{v, servedModels()})
 	})
 	mux.HandleFunc("POST /api/library/bili/settings", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "bili") {
+			return
+		}
 		var c library.BiliChange
 		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 			fail(rw, err)
@@ -1060,6 +1102,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	})
 	// distro: in that WSL distro, by billion-context's npm install run there
 	mux.HandleFunc("POST /api/library/bili/install", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "bili") {
+			return
+		}
 		var in struct{ Distro string }
 		// {} or no body: this computer; a body that can't be read, nowhere
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil && !errors.Is(err, io.EOF) {
