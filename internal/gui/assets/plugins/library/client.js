@@ -74,11 +74,15 @@ magpie.plugin("library", (ctx) => {
   let taken = 0;         // how many times lib was set, for a read to tell a newer answer came first
   let wholeAt = 0;       // the last time it was set whole, not a part of it
   const partAt = {};     // when each key was last set by a part of the page
-  let tab = "instructions";
+  // magpie-lite's library has MCP servers and skills alone; what it holds
+  // of the rest, and what agents were given, stays as it is
+  const liteTabs = ["mcp", "skills"];
+  let tab = "mcp";
   let shown = "";        // the tab the page last drew, which fades in only when it changes
   let fits = [];         // textareas to fit before the page is painted
   let tabPicked = false; // the reader picked the tab, here or before: with no agent the page opens on MCP otherwise
   try { const was = localStorage.getItem("magpie.libTab"); if (was) { tab = was; tabPicked = true; } } catch {}
+  if (!liteTabs.includes(tab)) tab = "mcp";
   const texts = {};      // set → its shared instructions as typed, while not saved
   let openSet = null;    // the set of instructions opened to edit
   let addingSet = false; // a new set being named
@@ -1656,7 +1660,7 @@ magpie.plugin("library", (ctx) => {
   }
   function allTabs(n = () => "") {
     const off = tabsAgentless() ? null : untaken();
-    return tabsAgentless() ? [
+    return (tabsAgentless() ? [
       ["instructions", t("Instructions")],
       ["memory", t("Memory")],
       ["mcp", t("MCP servers") + n("mcp")],
@@ -1677,7 +1681,7 @@ magpie.plugin("library", (ctx) => {
       ["ctxmode", "context-mode"],
       ...(hasPi() ? [["pi", t("Pi packages")]] : []),
       ...(hasOmp() ? [["omp", t("omp plugins")]] : []),
-    ].filter(([id]) => !off.has(id) || id === askedTab);
+    ].filter(([id]) => !off.has(id) || id === askedTab)).filter(([id]) => liteTabs.includes(id));
   }
   const hiddenTabs = () => new Set(String(ctx.config.hide || "").split(",").map((x) => x.trim()).filter(Boolean));
   let askedTab = ""; // a hidden tab another page opened, shown while it is open
