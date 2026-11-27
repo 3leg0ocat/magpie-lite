@@ -10423,7 +10423,8 @@ function routingPage(part) {
         gal.setAttribute("aria-label", gal.title);
         gal.append(svg(GLOBE, 13, 1.5), el("span", "", gal.title));
         gal.onclick = () => window.show("gallery");
-        acts.push(gal);
+        // magpie-lite (bootPrefs' lite) shares nothing on usemagpie.ai
+        if (!window.bootPrefs?.lite) acts.push(gal);
         const imp = el("button", "text rt-gimportbtn", t("Import"));
         imp.type = "button";
         imp.title = t("Add a routing group someone shared from their magpie");
@@ -13000,7 +13001,7 @@ function routingPage(part) {
   // have a newer version there (groupshare.Updates, kept an hour)
   let gUpdates = null, gUpdatesAsked = false;
   async function askUpdates() {
-    if (gUpdatesAsked || !groups || !Object.keys(groups.from || {}).length) return;
+    if (window.bootPrefs?.lite || gUpdatesAsked || !groups || !Object.keys(groups.from || {}).length) return;
     gUpdatesAsked = true;
     try { gUpdates = (await api("groups/updates", {})).updates || {}; } catch { return; }
     if (Object.keys(gUpdates).length) renderGroups();
@@ -13626,6 +13627,9 @@ function routingPage(part) {
         run: async () => { if (!groupDirty() || await confirmDiscard()) groupAction("copy", { id: g.id, name: t("{name} copy", { name: g.name }) }, t("Duplicated {name}", { name: g.name })); } },
       // the group at a link on usemagpie.ai (earayu on X); as text, under
       // the sheet's Advanced (laincatx on X)
+      // magpie-lite (bootPrefs' lite) shares nothing on usemagpie.ai: the
+      // group as text alone
+      window.bootPrefs?.lite ? { name: "Copy as text", icon: OUT, tip: t("{name} as text to paste into another magpie: its models, routing and rules, no key", { name: g.name }), run: () => copyAsText(g, null) } :
       { name: groups.links?.[g.id] ? "Shared…" : "Share…", icon: OUT, off: !!g.auto, why: g.auto ? t("Found by magpie: change it first to make it yours") : "",
         tip: t("A link anyone can import {name} from: its models, routing and rules, never a key", { name: g.name }),
         run: () => shareSheet(g) },

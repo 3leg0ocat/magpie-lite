@@ -503,8 +503,8 @@ func MarketServers(q string) ([]MarketServer, error) {
 	pick := func(list []MarketServer) []MarketServer {
 		var got []MarketServer
 		for _, m := range list {
-			if m.ID == memoryServerName && provider.Trimmed() {
-				continue // magpie-lite keeps no memory
+			if (m.ID == memoryServerName || m.ID == ArtifactsServerName) && provider.Trimmed() {
+				continue // magpie-lite keeps no memory and runs no Artifacts
 			}
 			switch {
 			case addr != "":

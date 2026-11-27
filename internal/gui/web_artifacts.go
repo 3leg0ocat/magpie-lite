@@ -10,6 +10,7 @@ import (
 
 	"github.com/yetone/magpie/internal/artifact"
 	"github.com/yetone/magpie/internal/gateway"
+	"github.com/yetone/magpie/internal/provider"
 )
 
 // An artifact (gateway's ArtifactPagePath) is served by the gateway to a
@@ -58,6 +59,10 @@ func webArtifactPages(next http.Handler) http.Handler {
 		rest, ok := strings.CutPrefix(r.URL.Path, webArtifactPrefix)
 		if !ok {
 			next.ServeHTTP(rw, r)
+			return
+		}
+		if provider.Trimmed() { // magpie-lite runs no Artifacts
+			http.NotFound(rw, r)
 			return
 		}
 		tok, rest, _ := strings.Cut(rest, "/")

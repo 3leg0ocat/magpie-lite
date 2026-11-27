@@ -1648,13 +1648,17 @@ func (s *Server) routes() *routeMux {
 	mux.HandleFunc(SessionsMCPPath, s.sessionsMCP)
 	mux.HandleFunc(SettingsMCPPath, s.settingsMCP)
 	mux.HandleFunc(MailboxMCPPath, s.mailboxMCP)
-	mux.HandleFunc(ArtifactsMCPPath, s.artifactsMCP)
-	// an artifact's page and files, in a sandbox of their own (artifacts_mcp.go)
-	mux.HandleFunc("GET "+ArtifactLibsPath+"{name}", s.artifactLib)
-	mux.HandleFunc("GET "+ArtifactPagePath+"{ref}", s.artifactPage)
-	mux.HandleFunc("GET "+ArtifactPagePath+"{ref}/{path...}", s.artifactPage)
-	s.artifactAPIRoutes(mux)
-	mux.HandleFunc("GET "+artifactBlobPath+"{id}", s.artifactBlob)
+	// magpie-lite (provider.Trimmed) runs no Artifacts: neither its MCP
+	// server nor its pages
+	if !provider.Trimmed() {
+		mux.HandleFunc(ArtifactsMCPPath, s.artifactsMCP)
+		// an artifact's page and files, in a sandbox of their own (artifacts_mcp.go)
+		mux.HandleFunc("GET "+ArtifactLibsPath+"{name}", s.artifactLib)
+		mux.HandleFunc("GET "+ArtifactPagePath+"{ref}", s.artifactPage)
+		mux.HandleFunc("GET "+ArtifactPagePath+"{ref}/{path...}", s.artifactPage)
+		s.artifactAPIRoutes(mux)
+		mux.HandleFunc("GET "+artifactBlobPath+"{id}", s.artifactBlob)
+	}
 	mux.HandleFunc(ImageMCPPath, s.imageMCP)
 	mux.HandleFunc(BrowserMCPPath, s.browserMCP)
 	mux.HandleFunc("GET "+BrowserExtensionPath, s.browserExtension)

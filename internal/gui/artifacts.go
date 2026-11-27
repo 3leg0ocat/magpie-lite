@@ -13,6 +13,7 @@ import (
 	"github.com/yetone/magpie/internal/artifact"
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/library"
+	"github.com/yetone/magpie/internal/provider"
 )
 
 // Work › Artifacts (docs/subsystems/artifacts.md): the pages agents
@@ -163,6 +164,9 @@ func artifactsAgentNames() []string {
 }
 
 func artifactRoutes(mux *http.ServeMux) {
+	if provider.Trimmed() {
+		return // magpie-lite runs no Artifacts
+	}
 	mux.HandleFunc("GET /api/artifacts", func(rw http.ResponseWriter, r *http.Request) {
 		// the panel's few (panelart.js): at most recentMax, and nothing
 		// the page alone draws

@@ -15,6 +15,7 @@ import (
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/gui"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/provider"
 )
 
 const artifactsUsage = `usage: magpie artifacts [--json]             the pages agents published (Magpie Artifacts), newest first
@@ -40,6 +41,9 @@ const artifactsUsage = `usage: magpie artifacts [--json]             the pages a
 // (docs/subsystems/artifacts.md): the list, opening, sharing and deleting
 // one.
 func artifactsCmd(args []string) error {
+	if provider.Trimmed() {
+		return errors.New("magpie-lite runs no Artifacts")
+	}
 	return artifactsTo(os.Stdout, args[1:], time.Now())
 }
 

@@ -1756,6 +1756,11 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		// and the accent and wallpaper of the user's own (appearance.go),
 		// drawn before the first paint
 		boot["look"] = lookKey(s)
+		// magpie-lite (provider.Trimmed): the pages it doesn't run, gone
+		// from the first paint (app.js LITE_HIDES)
+		if provider.Trimmed() {
+			boot["lite"] = true
+		}
 		// and the time zone this magpie is set to (Settings' timeZone,
 		// JackyFill on X), the page's from the first line: tzshim.js
 		// puts Date and Intl in it, after bootPrefs, below

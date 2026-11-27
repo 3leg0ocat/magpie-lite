@@ -64,8 +64,11 @@ func ownMCP() []OwnMCP {
 	}
 	// and the mailbox: channels the agents here write to each other in
 	out = append(out, OwnMCP{mailboxServerName, "Magpie Mailbox", MailboxMCPPath})
-	// and the artifacts: pages kept on this computer
-	out = append(out, OwnMCP{artifactsServerName, "Magpie Artifacts", ArtifactsMCPPath})
+	// and the artifacts: pages kept on this computer, but in magpie-lite
+	// (provider.Trimmed), which runs no Artifacts
+	if !provider.Trimmed() {
+		out = append(out, OwnMCP{artifactsServerName, "Magpie Artifacts", ArtifactsMCPPath})
+	}
 	if gwtool.Served(gwtool.PluginTools) {
 		// a note that can't be read says nothing: the server is listed,
 		// and its tools/list tells

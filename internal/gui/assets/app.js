@@ -64,6 +64,10 @@ let gatewayMode = web && !!window.bootPrefs?.gateway;
 let gatewayWhy = gatewayMode ? window.bootPrefs?.gatewayWhy || "" : "";
 const GATEWAY_HIDES = ["agents"];
 const gatewayHides = (v) => gatewayMode && gatewayWhy !== "no-agents" && GATEWAY_HIDES.includes(v);
+// the pages magpie-lite (bootPrefs' lite) doesn't run: Artifacts, and the
+// group gallery on usemagpie.ai
+const LITE_HIDES = ["artifacts", "gallery"];
+const liteHides = (v) => !!window.bootPrefs?.lite && LITE_HIDES.includes(v);
 // Plugins › Built-in (builtins.go, Lxxyx): the window's parts switched off,
 // by id. data-feature="<id>" leaves by a style while off; its tab leaves the
 // nav (navHides), a link opens Agents (show), Settings skips its rows.
@@ -22221,7 +22225,7 @@ function setGatewayMode(on, why) {
 // offView: v, or the page a plugin switched off sends it to (yyddbds)
 function offView(v) {
   // a page left out of the sidebar (navMine) still opens when asked for
-  const gone = (x) => featureHides($(`#nav button[data-view="${tabOf(x)}"]`));
+  const gone = (x) => liteHides(x) || featureHides($(`#nav button[data-view="${tabOf(x)}"]`));
   if (!gone(v)) return v;
   if (tabOf(v) === "groups" && !gone("routing")) return "routing";
   return gatewayMode || gone("agents") ? "providers" : "agents";
@@ -22233,7 +22237,7 @@ function navHides() {
   if (mode !== "window") return;
   // the reader's own order (navorder.js), imported only once there is one
   window.navArrange ? navArrange() : navList("Order").length && import("./navorder.js").then(navHides, () => {});
-  for (const b of $("#nav").querySelectorAll("button[data-view]")) b.hidden = gatewayHides(b.dataset.view) || featureHides(b) || navMine().includes(b.dataset.view) || useForOff.has(b.dataset.view);
+  for (const b of $("#nav").querySelectorAll("button[data-view]")) b.hidden = gatewayHides(b.dataset.view) || liteHides(b.dataset.view) || featureHides(b) || navMine().includes(b.dataset.view) || useForOff.has(b.dataset.view);
   // the header is fitted to the tabs left, which may have room in the middle
   // again (煮酒 on Discord), and the thumb goes where the page's tab now is
   if (!sideNav()) { fitTop(); slide($("#nav"), "nav"); }
