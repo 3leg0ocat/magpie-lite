@@ -1154,6 +1154,8 @@ var trimmedPresets = map[string]bool{
 	"zhipu": true, "zai": true, "minimax": true, "minimax-cn": true,
 	// Alibaba Cloud Bailian: DashScope's API, its Token Plan, its decision model
 	"qwen-cn": true, "bailian-token-plan": true, "bailian-decision": true,
+	// OpenCode's plan (Go) and its pay-as-you-go gateway with free models (Zen)
+	"opencode-go": true, "opencode-zen": true,
 	"ollama": true, "lmstudio": true, OMLXPreset: true, MLXServePreset: true,
 	RemoteMagpiePreset: true,
 }

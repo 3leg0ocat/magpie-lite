@@ -19,7 +19,7 @@ func TestTrimmedOffersItsList(t *testing.T) {
 	if !Trimmed() {
 		t.Fatal("trimmed: not Trimmed")
 	}
-	for _, id := range []string{"anthropic", "qwen-cn", "bailian-token-plan", "ollama", RemoteMagpiePreset} {
+	for _, id := range []string{"anthropic", "qwen-cn", "bailian-token-plan", "opencode-go", "opencode-zen", "ollama", RemoteMagpiePreset} {
 		if !Offered(id) {
 			t.Errorf("%s isn't offered", id)
 		}
