@@ -37,6 +37,7 @@ import (
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/library"
+	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/redact"
 	"github.com/yetone/magpie/internal/settings"
 	"github.com/yetone/magpie/internal/skillscan"
@@ -52,6 +53,9 @@ const (
 // shared groups and artifacts, and a test names its own: a test never
 // reaches the real site.
 var Site = func() string {
+	if provider.Trimmed() {
+		return "" // magpie-lite (provider.Trimmed) shares nothing: ErrOff
+	}
 	if s := os.Getenv("MAGPIE_SHARE_SITE"); s != "" {
 		return strings.TrimRight(s, "/")
 	}
