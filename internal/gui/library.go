@@ -706,6 +706,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// each plugin with a source carrying what the check found of it
 	// (plugin_check.go)
 	mux.HandleFunc("POST /api/library/plugins/check", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "plugins") {
+			return
+		}
 		if _, err := library.CheckPlugins(); err != nil {
 			fail(rw, err)
 			return
@@ -842,9 +845,15 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// as `omp plugin enable|disable` does, installed and uninstalled by
 	// omp's own command
 	mux.HandleFunc("GET /api/library/omp", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "omp") {
+			return
+		}
 		writeJSON(rw, library.ReadOmpPlugins())
 	})
 	mux.HandleFunc("POST /api/library/omp", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "omp") {
+			return
+		}
 		var in struct {
 			Omp, ID string
 			On      bool
@@ -861,6 +870,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/omp/install", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "omp") {
+			return
+		}
 		var in struct{ Omp, Source string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -874,6 +886,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/omp/remove", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "omp") {
+			return
+		}
 		var in struct{ Omp, ID string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -981,6 +996,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// context-mode: which agents have it, and switching one on or off with
 	// that agent's own install and uninstall
 	mux.HandleFunc("GET /api/library/ctxmode", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "ctxmode") {
+			return
+		}
 		v := library.ReadCtxMode()
 		// npm's latest context-mode, as billion-context's below: drawn
 		// without it when the registry doesn't answer in time
@@ -995,6 +1013,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// updating context-mode for one agent that has it, with that agent's
 	// own update command
 	mux.HandleFunc("POST /api/library/ctxmode/update", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "ctxmode") {
+			return
+		}
 		var in struct{ Agent string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			fail(rw, err)
@@ -1008,6 +1029,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/ctxmode", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "ctxmode") {
+			return
+		}
 		var in struct {
 			Agent string
 			On    bool
@@ -1044,6 +1068,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 		writeJSON(rw, v)
 	})
 	mux.HandleFunc("POST /api/library/bili/update", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "bili") {
+			return
+		}
 		v, err := library.UpdateBili()
 		if err != nil {
 			fail(rw, err)
