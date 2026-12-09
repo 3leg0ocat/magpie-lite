@@ -697,7 +697,12 @@ message's tail was answered as the message. Now, while a message just sent
 waits for its row, the rows' words (a user row's text, a queued message's)
 are compared with the words pasted, white space, the `<pasted_content>`
 wrapper Claude Code puts round a paste of its own, `[Image #N]` marks and
-format characters aside, in place with no copy; the paths of images Claude
+characters that show nothing aside, in place. Those (`unseen`) are format
+characters, variation selectors and Unicode's other default-ignorable
+ones: Claude Code 2.1.340 takes each out between letters (U+3164, U+034F,
+U+FE0F after a letter, U+E0100 after an ideograph) but keeps those an emoji
+needs, so either side may lack one. Both sides are composed (NFC) first, as
+2.1.340 records a message's letters (`é` for `e` and U+0301). The paths of images Claude
 Code says it took (`[Image: source: <path>]` meta rows) are left out, and
 the images are counted. Only the wrapper is left out (`pasteWrappers`): an
 opening tag that ends a line paired by its id with a closing tag that
@@ -716,7 +721,10 @@ whole ends the turn as `Unpastable` before any of its reply, so the bridge
 asks it again as `-p`, as an image not taken; on the system's ConPTY before Windows 11 24H2 the error says a `conpty` folder
 fixes it (`cutHint`). `whole_test.go` holds the comparison and the hold,
 and `TestShimCutMessageIsUnpastable` a fake Claude Code that loses a long
-paste's 1024-byte blocks.
+paste's 1024-byte blocks. `TestWholeInRecorded` reads real records
+(`testdata/whole-*.json`, rows trimmed to their words, image data emptied):
+2.1.340's through magpie's own ConPTY, whole, and 2.1.319's cut by Windows
+10's own.
 
 The other exception is Claude Code's auto mode classifier when its own
 cache marks keep a long transcript (#5585, #5655; `keptByPrint`,

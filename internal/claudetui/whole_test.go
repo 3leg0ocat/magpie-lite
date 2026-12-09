@@ -74,12 +74,12 @@ func BenchmarkWholeIn(b *testing.B) {
 	}
 }
 
-// TestWordsSkipRange: words reads U+3001 to U+FEFE as letters without
-// asking unicode, as none of them is white space or a format character.
+// TestWordsSkipRange: words reads U+3001 to U+FDFF but U+3164 as letters
+// without asking unicode, as none of them is white space or unseen.
 func TestWordsSkipRange(t *testing.T) {
-	for r := rune(0x3001); r < 0xfeff; r++ {
-		if unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) {
-			t.Fatalf("%U is white space or a format character", r)
+	for r := rune(0x3001); r < 0xfe00; r++ {
+		if r != 0x3164 && (unicode.IsSpace(r) || unseen(r)) {
+			t.Fatalf("%U is white space or unseen", r)
 		}
 	}
 }

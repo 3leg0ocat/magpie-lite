@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/yetone/magpie/internal/tuidrive"
+	"golang.org/x/text/unicode/norm"
 )
 
 // A message is checked whole once Claude Code has it: the words its
@@ -36,7 +37,7 @@ const wholeWait = 2 * time.Second
 // is pasted whatever it trims, wraps, numbers or takes out: a run of white
 // space, an image mark or a tag of the wrapper Claude Code put round a
 // paste (wrappers, a transcript's) is a space, none at the ends, and a
-// format character (a zero-width space) is nothing. It reads in place, so
+// character that shows nothing (unseen) is nothing. It reads in place, so
 // two messages are compared without a copy of either.
 type words struct {
 	s        string
@@ -68,9 +69,8 @@ func (w *words) next() rune {
 			r, size = utf8.DecodeRuneInString(w.s[w.i:])
 		}
 		switch {
-		case 0x3000 < r && r < 0xfeff:
-			// CJK and the rest between: no white space, no format
-			// character (unicode.IsSpace, unicode.Cf)
+		case 0x3000 < r && r < 0xfe00 && r != 0x3164:
+			// CJK and the rest between: no white space, none unseen
 			if w.space {
 				w.space = false
 				return ' '
@@ -79,7 +79,7 @@ func (w *words) next() rune {
 			w.i += size
 			w.space = w.began
 			continue
-		case c >= utf8.RuneSelf && unicode.Is(unicode.Cf, r):
+		case c >= utf8.RuneSelf && unseen(r):
 			w.i += size
 			continue
 		case w.space:
@@ -91,6 +91,14 @@ func (w *words) next() rune {
 		return r
 	}
 	return -1
+}
+
+// unseen is a character that shows nothing: a format character, a
+// variation selector, or another Unicode ignores by default (U+034F, the
+// Hangul fillers). Claude Code 2.1.340 takes each default-ignorable one
+// out of a message, but those an emoji needs, so either side may lack it.
+func unseen(r rune) bool {
+	return unicode.In(r, unicode.Cf, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point)
 }
 
 // asciiSpace is unicode.IsSpace's white space below 0x80.
@@ -323,8 +331,11 @@ func wholeIn(sent string, images int, said []heardRow, taken []string) error {
 	if len(said) == 0 {
 		return nil
 	}
+	// Claude Code 2.1.340 records a message composed (NFC): é for e and U+0301
+	sent = norm.NFC.String(sent)
 	got, gotImages, whole, unexplained := 0, images, false, false
 	for _, h := range said {
+		h.words = norm.NFC.String(h.words)
 		if extra := h.images - images; extra > 0 && pathsIn(sent, taken) < extra {
 			unexplained = true
 			continue

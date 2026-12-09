@@ -1495,17 +1495,59 @@ func (s *shim) send(pieces []piece) error {
 	defer s.heardAll()
 	// a row counted (sawRow) while send failed before its check is let out
 	defer s.letHeld()
-	var pasted strings.Builder // the words pasted, to check them whole
-	images := 0
+	pieces, pasted, images := pastes(pieces, busy)
 	marker := 0
-	bare := false
-	for i, p := range pieces {
+	for _, p := range pieces {
 		var err error
 		if p.image != "" {
-			images++
-			if marker, err = s.pasteImage(s.path(p.image), marker); err != nil {
-				return err
+			marker, err = s.pasteImage(s.path(p.image), marker)
+		} else {
+			marker, err = s.typeText(p.text, marker)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	time.Sleep(150 * time.Millisecond)
+	tries, start := sentTries(len(pasted)), time.Now()
+	for try := 0; try < tries; try++ {
+		if _, err := io.WriteString(s.Term, "\r"); err != nil {
+			return err
+		}
+		by := time.After(sentWait)
+		for {
+			s.rowsMu.Lock()
+			sent := s.rows > before
+			s.rowsMu.Unlock()
+			if sent {
+				return s.checkWhole(pasted, images)
 			}
+			select {
+			case <-s.rowsCh:
+				continue
+			case <-by:
+			case <-s.Exited():
+				return &messageUntaken{size: len(pasted), enters: try + 1, waited: time.Since(start), ended: true, exit: s.Exit()}
+			}
+			break
+		}
+	}
+	return &messageUntaken{size: len(pasted), enters: tries, waited: time.Since(start), status: s.status()}
+}
+
+// pastes is what send pastes of a message's pieces: the first text piece
+// pasteable, the rest clean, all without format characters when Claude
+// Code would hold the message for review (heldBare), and a lone empty one
+// as ".". words is the text pasted, a line a piece, which checkWhole holds
+// the transcript to; images counts the image pieces.
+func pastes(pieces []piece, busy bool) (out []piece, words string, images int) {
+	out = slices.Clone(pieces)
+	var w strings.Builder
+	bare := false
+	for i := range out {
+		p := &out[i]
+		if p.image != "" {
+			images++
 			continue
 		}
 		if i == 0 {
@@ -1519,40 +1561,13 @@ func (s *shim) send(pieces []piece) error {
 		} else {
 			p.text = pasteClean(p.text)
 		}
-		if i == 0 && len(pieces) == 1 && strings.TrimSpace(p.text) == "" {
+		if i == 0 && len(out) == 1 && strings.TrimSpace(p.text) == "" {
 			p.text = "."
 		}
-		pasted.WriteString(p.text)
-		pasted.WriteByte('\n')
-		if marker, err = s.typeText(p.text, marker); err != nil {
-			return err
-		}
+		w.WriteString(p.text)
+		w.WriteByte('\n')
 	}
-	time.Sleep(150 * time.Millisecond)
-	tries, start := sentTries(pasted.Len()), time.Now()
-	for try := 0; try < tries; try++ {
-		if _, err := io.WriteString(s.Term, "\r"); err != nil {
-			return err
-		}
-		by := time.After(sentWait)
-		for {
-			s.rowsMu.Lock()
-			sent := s.rows > before
-			s.rowsMu.Unlock()
-			if sent {
-				return s.checkWhole(pasted.String(), images)
-			}
-			select {
-			case <-s.rowsCh:
-				continue
-			case <-by:
-			case <-s.Exited():
-				return &messageUntaken{size: pasted.Len(), enters: try + 1, waited: time.Since(start), ended: true, exit: s.Exit()}
-			}
-			break
-		}
-	}
-	return &messageUntaken{size: pasted.Len(), enters: tries, waited: time.Since(start), status: s.status()}
+	return out, w.String(), images
 }
 
 // sentTries is how many Enters send presses, sentWait apart, before a
