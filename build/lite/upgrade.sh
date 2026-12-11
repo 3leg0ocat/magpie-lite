@@ -5,7 +5,8 @@
 #   build/lite/upgrade.sh [tag]
 #
 # A conflict stops the rebase: resolve it, `git rebase --continue`, and run
-# this again; it goes on from the checks.
+# this again; it goes on from the checks. Push, then build/lite/release.sh
+# publishes it as the fork's one release.
 set -euo pipefail
 export TZ=UTC # the rebased commits' dates
 cd "$(dirname "$0")/../.."
