@@ -4,6 +4,9 @@
 #
 #   build/lite/upgrade.sh [tag]
 #
+# Upgrade only when build/lite/UPGRADING.md says the new release is worth
+# it; with the current base's tag it builds on that base again.
+#
 # A conflict stops the rebase: resolve it, `git rebase --continue`, and run
 # this again; it goes on from the checks. Push, then build/lite/release.sh
 # publishes it as the fork's one release.
