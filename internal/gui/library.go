@@ -310,6 +310,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// file and beside it, its texts not saved yet included; written
 	// nowhere (instr_pack.go)
 	mux.HandleFunc("POST /api/library/instr-preview", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "instructions") {
+			return
+		}
 		var in struct {
 			Agent    string                        `json:"agent"`
 			Texts    map[string]*string            `json:"texts"`
@@ -394,6 +397,9 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// plugin's summary, or one's findings by its name. Its files as
 	// installed here; nothing is fetched (gandli on X).
 	mux.HandleFunc("GET /api/library/check/plugins", func(rw http.ResponseWriter, r *http.Request) {
+		if liteGone(rw, r, "plugins") {
+			return
+		}
 		if name := r.URL.Query().Get("name"); name != "" {
 			rep, err := library.ScanPlugin(name)
 			if err != nil {
@@ -413,8 +419,12 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 	// the check of the prompts handed to agents as text
 	// (library.ScanSubagent, ScanCommand): every library subagent's or
 	// slash command's summary, or one's findings by its name (gandli on X)
-	checkOf := func(one func(string) (*skillscan.Report, error), all func() (map[string]library.ScanSummary, error)) http.HandlerFunc {
+	// what, for a kind magpie-lite (liteGone) leaves out, is its name
+	checkOf := func(one func(string) (*skillscan.Report, error), all func() (map[string]library.ScanSummary, error), what ...string) http.HandlerFunc {
 		return func(rw http.ResponseWriter, r *http.Request) {
+			if len(what) > 0 && liteGone(rw, r, what[0]) {
+				return
+			}
 			if name := r.URL.Query().Get("name"); name != "" {
 				rep, err := one(name)
 				if err != nil {
@@ -432,8 +442,8 @@ func libraryRoutes(mux *http.ServeMux, w Windows) {
 			writeJSON(rw, m)
 		}
 	}
-	mux.HandleFunc("GET /api/library/check/subagents", checkOf(library.ScanSubagent, library.ScanSubagents))
-	mux.HandleFunc("GET /api/library/check/commands", checkOf(library.ScanCommand, library.ScanCommands))
+	mux.HandleFunc("GET /api/library/check/subagents", checkOf(library.ScanSubagent, library.ScanSubagents, "subagents"))
+	mux.HandleFunc("GET /api/library/check/commands", checkOf(library.ScanCommand, library.ScanCommands, "commands"))
 	// the skill check of the skills outside the library: the agents' own
 	// and a project's, by the key their rows have (Hexguu on X)
 	mux.HandleFunc("GET /api/library/check/found-skills", checkOf(library.ScanFoundSkill, library.ScanFoundSkills))
