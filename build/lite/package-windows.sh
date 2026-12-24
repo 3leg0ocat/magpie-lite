@@ -20,12 +20,14 @@ trap 'rm -rf rsrc_windows_*.syso internal/update/launcher-*.com' EXIT
 
 # the pair, for -tags conptypair (Makefile's conpty-pair)
 go run ./build/conpty ${CONPTY_NUPKG:+"$CONPTY_NUPKG"}
-# what upstream's release-windows builds with too: the UI's files and the
-# JSON snapshots packed (assets-pack, -tags packedassets), gRPC's tracing
-# left out (LEAN), and the Wails and go-toast copies that keep the linker
-# from holding every exported method (LEANDEPS, its -modfile)
+# what upstream's release-windows builds with too: the UI's files, the
+# JSON snapshots and the chat page's zip packed (assets-pack, -tags
+# packedassets), gRPC's tracing left out (LEAN), and the Wails and
+# go-toast copies that keep the linker from holding every exported method
+# (LEANDEPS, its -modfile)
 go run ./build/assetpack internal/gui/assets internal/gui/assets.zip
 go run ./build/datapack
+go run ./build/chatpack internal/gateway/chatpage/chat-demo-v0.1.1.zip internal/gateway/chatpage/chat-demo.packed.zip
 go mod download github.com/wailsapp/wails/v3 git.sr.ht/~jackmordaunt/go-toast/v2 # leandeps.sh copies them
 M=$(sh build/leandeps.sh .leandeps)
 
